@@ -1,354 +1,66 @@
 # Configuration
 
-Customize `gi` behavior with configuration options and environment variables.
+`gi` 1.0.1 has no configuration file and does not read `GI_CACHE_DIR`, `GI_TIMEOUT`, `GI_OFFLINE`, or similar variables. Behavior comes from CLI flags and the platform cache directory.
 
-## 🔧 Configuration Methods
+## Cache location
 
-### 1. Environment Variables
+The cache directory is chosen by `platformdirs`.
 
-Set environment variables to customize behavior:
+Verified on macOS:
 
-```bash
-# Custom cache directory
-export GI_CACHE_DIR="/path/to/custom/cache"
-
-# Custom source repository
-export GI_SOURCE_URL="custom/gitignore-repo"
-
-# Disable caching
-export GI_NO_CACHE="true"
+```text
+~/Library/Caches/gi
 ```
 
-### 2. Configuration File
+A first-use run created `index.json` plus one file per successfully cached template, for example `Python.gitignore` and `Rust.gitignore`.
 
-Create a `gi.yml` file in your home directory:
-
-```yaml
-# ~/.config/gi.yml or ~/gi.yml
-cache:
-  directory: ~/.cache/gi
-  ttl: 86400  # 24 hours in seconds
-
-source:
-  url: github/gitignore
-  branch: main
-
-output:
-  format: gitignore
-  header: true
-  comments: true
-```
-
-### 3. Command Line Options
-
-Override settings per command:
+Linux typically uses `~/.cache/gi`. Confirm the actual path with:
 
 ```bash
-# Use custom output
-gi main python -o custom/.gitignore
-
-# Force refresh
-gi main python --update-index
-
-# Disable cache
-gi main python --no-cache
-```
-
-## 📁 Cache Configuration
-
-### Default Cache Locations
-
-| Platform | Cache Directory |
-|----------|----------------|
-| Linux | `~/.cache/gi` |
-| macOS | `~/.cache/gi` |
-| Windows | `%LOCALAPPDATA%\gi\cache` |
-
-### Custom Cache Directory
-
-```bash
-# Set custom cache directory
-export GI_CACHE_DIR="/path/to/custom/cache"
-
-# Or use command line
-gi main python --cache-dir /path/to/custom/cache
-```
-
-### Cache Management
-
-```bash
-# Check cache status
 gi doctor
-
-# Clear cache manually
-rm -rf ~/.cache/gi  # Linux/macOS
-rmdir /s %LOCALAPPDATA%\gi\cache  # Windows
-
-# Refresh cache
-gi main python --update-index
 ```
 
-## 🌐 Network Configuration
+The index is treated as stale after 24 hours. If a refresh fails and a cached index exists, the stale index is reused.
 
-### Proxy Settings
+## What is cached
+
+Root templates such as Python and Rust were written to the cache and reused offline.
+
+Templates whose resolved path includes `Global/`, including `VisualStudioCode` and `macOS`, were fetched successfully online but were not present in the cache afterward. An offline `gi main vscode` failed even after a successful online fetch. Do not rely on editor or OS templates being available offline.
+
+`--no-cache` skips the initial cache read. If the later network fetch fails and a cache file still exists, the fetcher falls back to that file. That fallback helped a cached Python template; it cannot help a Global template that was never stored.
+
+## Output file
+
+| Situation | Behavior |
+| --- | --- |
+| Default path | Writes `.gitignore` in the current directory |
+| `-o PATH` | Writes `PATH`, creating parent directories if needed |
+| File exists, no `--force` | Prompts `Overwrite? [y/N]` |
+| `--force` | Overwrites |
+| `--append` | Keeps existing text and adds new generated sections |
+
+Generate to a temporary path when you want to inspect the result first:
 
 ```bash
-# HTTP proxy
-export HTTP_PROXY="http://proxy.company.com:8080"
-export HTTPS_PROXY="http://proxy.company.com:8080"
-
-# SOCKS proxy
-export HTTP_PROXY="socks5://proxy.company.com:1080"
-export HTTPS_PROXY="socks5://proxy.company.com:1080"
+gi main python,rust -o /tmp/gi-python-rust.gitignore --force
+git diff --no-index -- /dev/null /tmp/gi-python-rust.gitignore
 ```
 
-### Custom Source Repository
+## Network
+
+First use needs GitHub. After Python and Rust were cached, `gi list` and `gi main python,rust` succeeded with HTTPS blocked through an unreachable proxy. Uncached names failed.
+
+`--update-index` on `gi main` refreshes the index before combining.
+
+## Offline example
+
+After a successful online fetch of Python and Rust:
 
 ```bash
-# Use custom repository
-export GI_SOURCE_URL="your-org/custom-gitignore"
-
-# Or specify in command
-gi main python --from your-org/custom-gitignore
+gi main python,rust -o /tmp/gi-offline.gitignore --force
 ```
 
-### Offline Mode
+That command succeeded offline in the review environment. `gi main go` failed offline because `Go.gitignore` was not cached.
 
-```bash
-# Disable network requests
-export GI_NO_CACHE="true"
-
-# Use only cached templates
-gi main python  # Will use cached templates only
-```
-
-## 🎨 Output Configuration
-
-### File Format Options
-
-```bash
-# Default .gitignore format
-gi main python
-
-# Custom output location
-gi main python -o my-project/.gitignore
-
-# Append to existing file
-gi main python -a existing/.gitignore
-```
-
-### Header Customization
-
-The generated `.gitignore` includes headers by default:
-
-```gitignore
-# Generated by gi
-# Templates: Python
-# Generated: 2024-01-15 10:30:00
-
-# Byte-compiled / optimized / DLL files
-__pycache__/
-*.py[cod]
-...
-```
-
-### Disable Headers
-
-```bash
-# Disable headers (not currently supported)
-# This would require code changes
-```
-
-## 🔍 Debugging Configuration
-
-### Verbose Output
-
-```bash
-# Enable verbose logging
-export GI_VERBOSE="true"
-
-# Or use debug mode
-gi main python --verbose
-```
-
-### Diagnostic Information
-
-```bash
-# Show system information
-gi doctor
-
-# Show detailed cache info
-gi doctor --verbose
-```
-
-## 🚨 Troubleshooting
-
-### Common Issues
-
-#### Cache Permission Errors
-
-```bash
-# Fix cache permissions
-chmod -R 755 ~/.cache/gi  # Linux/macOS
-```
-
-#### Network Connection Issues
-
-```bash
-# Check network connectivity
-curl -I https://api.github.com/repos/github/gitignore/contents
-
-# Use cached templates
-gi main python  # Works offline
-```
-
-#### Template Not Found
-
-```bash
-# Refresh template index
-gi main python --update-index
-
-# Check available templates
-gi list
-```
-
-### Debug Commands
-
-```bash
-# Check configuration
-gi doctor
-
-# Test network connectivity
-gi main python --update-index
-
-# Verify cache
-ls -la ~/.cache/gi  # Linux/macOS
-dir %LOCALAPPDATA%\gi\cache  # Windows
-```
-
-## 📋 Configuration Examples
-
-### Development Setup
-
-```yaml
-# ~/.config/gi.yml
-cache:
-  directory: ~/.cache/gi
-  ttl: 3600  # 1 hour for development
-
-source:
-  url: github/gitignore
-  branch: main
-
-output:
-  format: gitignore
-  header: true
-```
-
-### Production Setup
-
-```yaml
-# ~/.config/gi.yml
-cache:
-  directory: /var/cache/gi
-  ttl: 86400  # 24 hours
-
-source:
-  url: github/gitignore
-  branch: main
-
-output:
-  format: gitignore
-  header: true
-```
-
-### Offline Setup
-
-```yaml
-# ~/.config/gi.yml
-cache:
-  directory: ~/.cache/gi
-  ttl: 604800  # 1 week
-
-source:
-  url: github/gitignore
-  branch: main
-
-output:
-  format: gitignore
-  header: true
-```
-
-## 🔧 Advanced Configuration
-
-### Custom Template Sources
-
-```bash
-# Use custom repository
-export GI_SOURCE_URL="your-org/custom-gitignore"
-
-# Use specific branch
-export GI_SOURCE_BRANCH="custom-branch"
-```
-
-### Performance Tuning
-
-```bash
-# Increase cache TTL for better performance
-export GI_CACHE_TTL="86400"  # 24 hours
-
-# Use local repository
-export GI_SOURCE_URL="file:///path/to/local/repo"
-```
-
-### Security Configuration
-
-```bash
-# Use HTTPS only
-export GI_HTTPS_ONLY="true"
-
-# Custom CA bundle
-export GI_CA_BUNDLE="/path/to/ca-bundle.pem"
-```
-
-## 📚 FAQ
-
-### Q: How do I change the cache directory?
-
-A: Set the `GI_CACHE_DIR` environment variable:
-```bash
-export GI_CACHE_DIR="/path/to/custom/cache"
-```
-
-### Q: How do I use a custom template repository?
-
-A: Set the `GI_SOURCE_URL` environment variable:
-```bash
-export GI_SOURCE_URL="your-org/custom-gitignore"
-```
-
-### Q: How do I disable caching?
-
-A: Set the `GI_NO_CACHE` environment variable:
-```bash
-export GI_NO_CACHE="true"
-```
-
-### Q: How do I use a proxy?
-
-A: Set the standard proxy environment variables:
-```bash
-export HTTP_PROXY="http://proxy.company.com:8080"
-export HTTPS_PROXY="http://proxy.company.com:8080"
-```
-
-### Q: How do I debug issues?
-
-A: Use the `gi doctor` command and check the verbose output:
-```bash
-gi doctor --verbose
-```
-
----
-
-**Next:** [Advanced Usage](advanced-usage.md) to learn about power user features!
+Next: [Commands](commands.md) and [Advanced Usage](advanced-usage.md).

@@ -1,249 +1,64 @@
 # Python API
 
-The `gi` package provides a Python API for programmatically fetching and combining `.gitignore` templates.
+The installable package is imported as `gi`. The public CLI entry point is `gi.__main__:main`. The helpers below exist in 1.0.1. Names such as `TemplateFetcher`, `TemplateCombiner`, and `gi.exceptions` do not.
 
-## Core Modules
-
-### `gi.fetch`
-
-Handles fetching templates and the index from GitHub.
-
-#### `TemplateFetcher`
-
-Main class for fetching `.gitignore` templates.
+## Fetch
 
 ```python
-from gi.fetch import TemplateFetcher
+from gi.fetch import GitIgnoreFetcher
 
-fetcher = TemplateFetcher()
-```
-
-**Methods:**
-
-- `get_template(template_name: str) -> str` - Fetch a single template
-- `get_index() -> dict` - Fetch the complete template index
-- `get_template_info(template_name: str) -> dict | None` - Get template metadata
-
-**Example:**
-```python
-from gi.fetch import TemplateFetcher
-
-fetcher = TemplateFetcher()
-
-# Fetch a template
-python_template = fetcher.get_template("Python")
-
-# Get template information
+fetcher = GitIgnoreFetcher()
+index = fetcher.get_index()
+python = fetcher.get_template("Python")
+matches = fetcher.search_templates("python")
+names = fetcher.list_templates()
 info = fetcher.get_template_info("Python")
-print(f"Template: {info['name']}")
-print(f"Description: {info.get('description', 'No description')}")
 ```
 
-### `gi.combine`
+`get_template_info` returns the index record (`name`, `path`, `download_url`, `size`) or `None`. Templates have no description field.
 
-Handles combining multiple templates into a single `.gitignore` file.
+`get_index()` and `get_template()` raise `RuntimeError` when the network request fails and no cache is available.
 
-#### `TemplateCombiner`
-
-Main class for combining templates.
+## Combine
 
 ```python
-from gi.combine import TemplateCombiner
+from gi.combine import combine_templates
 
-combiner = TemplateCombiner()
+text = combine_templates({
+    "Python": "__pycache__/\n",
+    "Node": "node_modules/\n",
+})
 ```
 
-**Methods:**
+Dictionary key order is the section order. For the repository fixtures, pass the contents of `tests/fixtures/Python.gitignore` and `tests/fixtures/Rust.gitignore`. The CLI path for that pair is on [Quick Start](../getting-started/quick-start.md).
 
-- `combine_templates(templates: dict[str, str]) -> str` - Combine multiple templates
-- `parse_lines(content: str) -> list[str]` - Parse template content into lines
-- `normalize_line(line: str) -> str` - Normalize a single line
-- `deduplicate_lines(lines: list[str]) -> list[str]` - Remove duplicate lines
+Related functions in `gi.combine`: `parse_lines`, `normalize_line`, `deduplicate_lines`, `generate_header`, `merge_with_existing`, `collapse_blank_lines`.
 
-**Example:**
+## Names
+
 ```python
-from gi.combine import TemplateCombiner
-from gi.fetch import TemplateFetcher
+from gi.names import normalize_template_name, parse_template_names, resolve_template_names
 
-fetcher = TemplateFetcher()
-combiner = TemplateCombiner()
-
-# Fetch multiple templates
-templates = {
-    "Python": fetcher.get_template("Python"),
-    "Node": fetcher.get_template("Node"),
-}
-
-# Combine them
-combined = combiner.combine_templates(templates)
-print(combined)
+assert parse_template_names("python,rust") == ["python", "rust"]
+assert resolve_template_names(["python", "rust"]) == ["Python", "Rust"]
+assert normalize_template_name("csharp") == "VisualStudio"
 ```
 
-### `gi.names`
+`gi.names` has `resolve_template_names` (plural). There is no `resolve_template_name`.
 
-Handles template name normalization and aliases.
+## Files and cache
 
-#### Functions
-
-- `normalize_template_name(name: str) -> str` - Normalize a template name
-- `resolve_template_name(name: str) -> str` - Resolve aliases to canonical names
-
-**Example:**
 ```python
-from gi.names import normalize_template_name, resolve_template_name
-
-# Normalize names
-print(normalize_template_name("python.gitignore"))  # "Python"
-print(normalize_template_name("csharp"))  # "VisualStudio"
-
-# Resolve aliases
-print(resolve_template_name("c#"))  # "VisualStudio"
-print(resolve_template_name("js"))  # "Node"
-```
-
-### `gi.util`
-
-Utility functions for file operations and caching.
-
-#### Functions
-
-- `get_cache_dir() -> Path` - Get the cache directory path
-- `read_gitignore(path: Path) -> str` - Read a `.gitignore` file
-- `write_gitignore(path: Path, content: str) -> None` - Write a `.gitignore` file
-- `normalize_line_endings(content: str) -> str` - Normalize line endings
-
-**Example:**
-```python
-from gi.util import get_cache_dir, read_gitignore, write_gitignore
 from pathlib import Path
+from gi.util import get_cache_dir, read_existing_gitignore, safe_write_file
 
-# Get cache directory
-cache_dir = get_cache_dir()
-print(f"Cache directory: {cache_dir}")
-
-# Read existing .gitignore
-gitignore_path = Path(".gitignore")
-if gitignore_path.exists():
-    content = read_gitignore(gitignore_path)
-    print(f"Current .gitignore has {len(content.splitlines())} lines")
-
-# Write new .gitignore
-new_content = "# Python\n__pycache__/\n*.pyc\n"
-write_gitignore(gitignore_path, new_content)
+print(get_cache_dir())
+existing = read_existing_gitignore(Path(".gitignore"))
+safe_write_file(Path("/tmp/gi-python-rust.gitignore"), "# example\n", force=True)
 ```
 
-## Complete Example
+There is no `read_gitignore` or `write_gitignore` helper.
 
-Here's a complete example that demonstrates the Python API:
+## CLI versus library
 
-```python
-#!/usr/bin/env python3
-"""Example script using the gi Python API."""
-
-from gi.fetch import TemplateFetcher
-from gi.combine import TemplateCombiner
-from gi.names import normalize_template_name
-from gi.util import write_gitignore
-from pathlib import Path
-
-def create_gitignore(template_names: list[str], output_path: str = ".gitignore"):
-    """Create a .gitignore file from multiple templates."""
-    
-    # Initialize components
-    fetcher = TemplateFetcher()
-    combiner = TemplateCombiner()
-    
-    # Fetch templates
-    templates = {}
-    for name in template_names:
-        normalized_name = normalize_template_name(name)
-        try:
-            content = fetcher.get_template(normalized_name)
-            templates[normalized_name] = content
-            print(f"✓ Fetched {normalized_name}")
-        except Exception as e:
-            print(f"✗ Failed to fetch {normalized_name}: {e}")
-    
-    if not templates:
-        print("No templates were successfully fetched")
-        return False
-    
-    # Combine templates
-    combined_content = combiner.combine_templates(templates)
-    
-    # Write to file
-    output_path_obj = Path(output_path)
-    write_gitignore(output_path_obj, combined_content)
-    
-    print(f"✓ Created {output_path} with {len(templates)} templates")
-    return True
-
-if __name__ == "__main__":
-    # Example usage
-    templates = ["python", "node", "rust"]
-    create_gitignore(templates, "my-project.gitignore")
-```
-
-## Error Handling
-
-The API raises appropriate exceptions for different error conditions:
-
-```python
-from gi.fetch import TemplateFetcher
-from gi.exceptions import TemplateNotFoundError, NetworkError
-
-fetcher = TemplateFetcher()
-
-try:
-    template = fetcher.get_template("NonExistentTemplate")
-except TemplateNotFoundError:
-    print("Template not found")
-except NetworkError:
-    print("Network error occurred")
-except Exception as e:
-    print(f"Unexpected error: {e}")
-```
-
-## Caching
-
-The API automatically caches templates and the index to improve performance and enable offline usage:
-
-```python
-from gi.fetch import TemplateFetcher
-from gi.util import get_cache_dir
-
-# Cache directory is automatically managed
-cache_dir = get_cache_dir()
-print(f"Templates are cached in: {cache_dir}")
-
-# First call fetches from network
-fetcher = TemplateFetcher()
-template1 = fetcher.get_template("Python")  # Network request
-
-# Subsequent calls use cache
-template2 = fetcher.get_template("Python")  # From cache
-```
-
-## Thread Safety
-
-The API is thread-safe and can be used in multi-threaded applications:
-
-```python
-import threading
-from gi.fetch import TemplateFetcher
-
-def fetch_template(name: str):
-    fetcher = TemplateFetcher()
-    template = fetcher.get_template(name)
-    print(f"Fetched {name}: {len(template)} characters")
-
-# Fetch multiple templates concurrently
-threads = []
-for name in ["Python", "Node", "Rust"]:
-    thread = threading.Thread(target=fetch_template, args=(name,))
-    threads.append(thread)
-    thread.start()
-
-for thread in threads:
-    thread.join()
-```
+`gi show` does not apply aliases. The combine command does, through `resolve_template_names`. If you call `GitIgnoreFetcher.get_template` yourself, pass a name the fetcher can resolve, such as `Python` or `Global/JetBrains`.

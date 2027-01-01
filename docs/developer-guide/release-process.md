@@ -104,7 +104,7 @@ gi --help
 gi list | head -5
 
 # Test basic functionality
-gi python node -o test.gitignore
+gi main python,node -o test.gitignore --force
 cat test.gitignore
 rm test.gitignore
 ```
@@ -175,7 +175,7 @@ Test the built executables:
 
 # Test functionality
 ./dist/gi list | head -5
-./dist/gi python node -o test.gitignore
+./dist/gi main python,node -o test.gitignore --force
 ```
 
 ## Release Notes
@@ -222,16 +222,20 @@ Create a release summary:
 
 ### Installation
 ```bash
-pip install gi
+git clone https://github.com/sempervent/gi.git
+cd gi
+python -m pip install .
 ```
+
+Do not run `pip install gi`. That PyPI name is a different project.
 
 ### Quick Start
 ```bash
-gi python node
+gi main python,node -o /tmp/gi-python-node.gitignore --force
 ```
 
 ### Full Changelog
-See [CHANGELOG.md](CHANGELOG.md)
+See [Changelog](../about/changelog.md)
 ```
 
 ## Post-Release Tasks
@@ -321,9 +325,9 @@ git push origin v1.0.1
 Monitor release health:
 
 ```bash
-# Check PyPI package
-pip install gi --upgrade
-gi --version
+# Confirm the CLI from a clone or release archive
+gi --help
+gi doctor
 
 # Check GitHub release
 # Visit: https://github.com/sempervent/gi/releases

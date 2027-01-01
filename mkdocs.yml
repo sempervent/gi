@@ -156,7 +156,5 @@ extra:
   social:
     - icon: fontawesome/brands/github
       link: https://github.com/sempervent/gi
-    - icon: fontawesome/brands/python
-      link: https://pypi.org/project/gi/
   version:
     provider: mike

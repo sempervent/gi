@@ -39,7 +39,7 @@ pip install -e ".[dev]"
 
 ```bash
 # Check installation
-gi --version
+gi --help
 
 # Run tests
 python -m pytest tests/ -v
@@ -266,7 +266,7 @@ For detailed documentation on all scripts, see [Scripts Documentation](scripts.m
 
 ### PyPI Publishing
 
-The project is automatically published to PyPI when GitHub releases are created. For detailed setup instructions and troubleshooting, see [PyPI Publishing Guide](pypi-publishing.md).
+The publish workflow is intended to upload `python-gitignore` when GitHub releases are created. That package was not on PyPI on 1 January 2027. See [PyPI Publishing Guide](pypi-publishing.md).
 
 ### CI/CD
 
@@ -367,7 +367,7 @@ def new_function(param: str) -> str:
 
 Contributors will be:
 
-- Listed in the [Credits](about/credits.md) page
+- Listed in the [Credits](../about/credits.md) page
 - Mentioned in release notes
 - Given credit in commit messages
 

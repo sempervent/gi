@@ -82,7 +82,7 @@ By contributing to this project, you agree that your contributions will be licen
 
 If you have questions about the license or usage rights, please:
 
-1. Check the [FAQ](user-guide/configuration.md#faq)
+1. Check the [configuration notes](../user-guide/configuration.md)
 2. Search [GitHub Issues](https://github.com/sempervent/gi/issues)
 3. Create a new issue with your question
 

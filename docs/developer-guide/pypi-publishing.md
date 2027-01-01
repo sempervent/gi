@@ -97,8 +97,10 @@ If using API tokens, uncomment the environment variables in the workflow:
 After publishing, you can verify the package is available:
 
 1. **Check PyPI**: https://pypi.org/project/python-gitignore/
-2. **Install the package**: `pip install python-gitignore`
+2. **Install the package**: `pip install python-gitignore` only after that project exists and matches this repository
 3. **Test the CLI**: `gi --help`
+
+On 1 January 2027, `python-gitignore` was not published on PyPI, and `pip install gi` installed an unrelated project. Until a matching release exists, install from source or from GitHub Releases.
 
 ## Troubleshooting
 
@@ -138,8 +140,9 @@ After publishing, you can verify the package is available:
 
 - **Package name**: `python-gitignore`
 - **PyPI URL**: https://pypi.org/project/python-gitignore/
-- **Installation**: `pip install python-gitignore`
+- **Installation**: source clone or GitHub Release until `python-gitignore` is published
 - **CLI command**: `gi`
+- **Do not use**: `pip install gi`
 
 ## Release Checklist
 
