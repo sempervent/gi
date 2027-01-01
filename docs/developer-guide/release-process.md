@@ -340,8 +340,7 @@ gi doctor
 
 Monitor user feedback:
 
-- **GitHub Issues**: Bug reports
-- **GitHub Discussions**: Feature requests
+- **GitHub Issues**: Bug reports and feature requests
 - **PyPI**: Download statistics
 - **Social Media**: User reactions
 

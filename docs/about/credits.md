@@ -183,7 +183,7 @@ Contributors will be:
 
 - **GitHub**: [sempervent/gi](https://github.com/sempervent/gi)
 - **Issues**: [GitHub Issues](https://github.com/sempervent/gi/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/sempervent/gi/discussions)
+- **Questions**: [GitHub Issues](https://github.com/sempervent/gi/issues)
 
 ## 🙏 Thank You
 
