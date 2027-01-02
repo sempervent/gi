@@ -5,10 +5,9 @@
 [![Build](https://github.com/sempervent/gi/workflows/Build%20Cross-Platform%20Executables/badge.svg)](https://github.com/sempervent/gi/actions/workflows/build.yml)
 [![Coverage](https://codecov.io/gh/sempervent/gi/branch/main/graph/badge.svg)](https://codecov.io/gh/sempervent/gi)
 [![License](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![PyPI](https://img.shields.io/pypi/v/python-gitignore.svg)](https://pypi.org/project/python-gitignore/)
-[![Downloads](https://pepy.tech/badge/python-gitignore)](https://pepy.tech/project/python-gitignore)
+A CLI tool that fetches and combines official `.gitignore` templates from [github/gitignore](https://github.com/github/gitignore) into a single, deduplicated `.gitignore` file.
 
-A fast, intelligent CLI tool that fetches and combines official `.gitignore` templates from [github/gitignore](https://github.com/github/gitignore) into a single, deduplicated `.gitignore` file.
+The command is `gi`. The distribution name in this repository is `python-gitignore`. Do not run `pip install gi`: that PyPI project is unrelated. On 1 January 2027, `python-gitignore` was not published on PyPI. Install from source or from a [GitHub Release](https://github.com/sempervent/gi/releases).
 
 ## Features
 
@@ -23,50 +22,42 @@ A fast, intelligent CLI tool that fetches and combines official `.gitignore` tem
 
 ### Installation
 
-**Recommended (using pipx):**
+**From source:**
 ```bash
-pipx install python-gitignore
-```
-
-**Alternative (using pip):**
-```bash
-pip install python-gitignore
-```
-
-**Development installation:**
-```bash
-git clone https://github.com/joshuagrant/gi.git
+git clone https://github.com/sempervent/gi.git
 cd gi
-bash scripts/install.sh  # Automated installation
-# OR
-pip install -e .
+python -m pip install .
+gi --help
 ```
 
 ### Basic Usage
 
 ```bash
-# Combine multiple templates
-gi python scala rust
+# Combine templates into a temporary file, then review
+gi main python,rust -o /tmp/gi-python-rust.gitignore --force
 
-# List all available templates
+# List available templates
 gi list
 
 # Search for templates
 gi search studio
 
 # Show a specific template
-gi show Global/JetBrains
+gi show Python
+gi show JetBrains
 
 # Append to existing .gitignore
-gi python --append
+gi main python --append --force
 
 # Custom output path
-gi python --output path/to/.gitignore
+gi main python --output path/to/.gitignore --force
 ```
+
+`gi main` takes one templates argument. Use commas or quotes. `gi python rust` is not a valid command.
 
 ## Commands
 
-### `gi <templates...>`
+### `gi main <templates>`
 
 Combine one or more `.gitignore` templates into a single file.
 
@@ -81,12 +72,12 @@ Combine one or more `.gitignore` templates into a single file.
 **Examples:**
 ```bash
 # Basic usage
-gi python scala rust
+gi main python,scala,rust -o /tmp/gi-python-scala-rust.gitignore --force
 
 # With options
-gi python --append --force
-gi cpp java --output .gitignore
-gi python,scala rust  # Mixed separators work too
+gi main python --append --force
+gi main cpp,java --output .gitignore --force
+gi main "python scala rust" --force
 ```
 
 ### `gi list`
@@ -131,9 +122,9 @@ gi supports convenient aliases for common templates:
 | Alias | Maps to |
 |-------|---------|
 | `cpp` | `C++` |
-| `csharp`, `c#` | `CSharp` |
+| `csharp`, `c#` | `VisualStudio` |
 | `vscode` | `Global/VisualStudioCode` |
-| `macos`, `mac` | `Global/macOS` |
+| `macos`, `mac` | `macOS` |
 | `jetbrains`, `intellij`, `idea` | `Global/JetBrains` |
 | `vim` | `Global/Vim` |
 | `emacs` | `Global/Emacs` |
@@ -144,8 +135,8 @@ gi supports convenient aliases for common templates:
 | `xcode` | `Global/Xcode` |
 | `android` | `Global/Android` |
 | `ios` | `Global/iOS` |
-| `windows` | `Global/Windows` |
-| `linux` | `Global/Linux` |
+| `windows` | `Windows` |
+| `linux` | `Linux` |
 | `node`, `npm`, `yarn`, `js`, `javascript` | `Node` |
 | `ts`, `typescript` | `TypeScript` |
 | `react` | `React` |
@@ -206,8 +197,9 @@ gi supports convenient aliases for common templates:
 
 gi caches templates locally for fast, offline access:
 
-- **macOS/Linux**: `~/.cache/gi/`
-- **Windows**: `%LOCALAPPDATA%\gi\cache\`
+- **macOS** (verified): `~/Library/Caches/gi/`
+- **Linux** (typical `platformdirs` path): `~/.cache/gi/`
+- Confirm with `gi doctor`
 
 The cache includes:
 - Template index (refreshed every 24 hours)
@@ -257,19 +249,19 @@ gi works offline using cached templates. If you're offline and need to refresh t
 gi list
 
 # When back online, refresh the index
-gi list --update-index
+gi main python --update-index --force
 ```
 
 ## Windows Notes
 
-On Windows, gi uses the standard `%LOCALAPPDATA%` directory for caching. If you encounter permission issues, try running your terminal as Administrator or check your antivirus software isn't blocking file access.
+On Windows, confirm the cache path with `gi doctor`. If you encounter permission issues, check that the cache directory is writable.
 
 ## Development
 
 ### Quick Setup
 
 ```bash
-git clone https://github.com/joshuagrant/gi.git
+git clone https://github.com/sempervent/gi.git
 cd gi
 bash scripts/install.sh  # Automated setup
 ```
@@ -303,7 +295,7 @@ For detailed documentation, see [Scripts Documentation](docs/developer-guide/scr
 ### Manual Setup
 
 ```bash
-git clone https://github.com/joshuagrant/gi.git
+git clone https://github.com/sempervent/gi.git
 cd gi
 python -m venv .venv
 source .venv/bin/activate  # On Windows: .venv\Scripts\activate

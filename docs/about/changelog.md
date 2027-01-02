@@ -15,6 +15,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Improved test coverage and reliability
 - Enhanced CLI interface with better error handling
+- Documentation now records verified CLI invocation (`gi main`), package identity, cache paths, and template-index limits
+
+### Notes
+- Older changelog entries list framework template names such as Django. Confirm current names with `gi search` and `gi list`.
 
 ## [0.1.0] - 2024-01-XX
 
@@ -108,13 +112,13 @@ If you were using development versions:
 
 2. **Clear cache** (optional):
    ```bash
-   rm -rf ~/.cache/gi  # Linux/macOS
-   rmdir /s %LOCALAPPDATA%\gi\cache  # Windows
+   rm -rf ~/Library/Caches/gi  # macOS, verified
+   rm -rf ~/.cache/gi          # typical Linux path; confirm with gi doctor
    ```
 
 3. **Verify installation**:
    ```bash
-   gi --version
+   gi --help
    gi doctor
    ```
 
@@ -162,4 +166,4 @@ If you were using development versions:
 
 ---
 
-**For more information, see our [Release Process](developer-guide/release-process.md) documentation.**
+**For more information, see our [Release Process](../developer-guide/release-process.md) documentation.**

@@ -174,7 +174,7 @@ Test the built executable locally:
 ./dist/gi list | head -5
 
 # Test template combination
-./dist/gi python node -o test.gitignore
+./dist/gi main python,node -o test.gitignore --force
 cat test.gitignore
 rm test.gitignore
 ```

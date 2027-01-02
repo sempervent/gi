@@ -1,367 +1,94 @@
 # Commands
 
-Complete reference for all `gi` commands and options.
+This is the CLI reference for `gi` 1.0.1. Every flag below appears in `gi --help` or the matching subcommand help. The tool does not implement `--version`, `--dry-run`, `--verbose`, JSON output, or category filters.
 
-## 📋 Command Overview
+## Global usage
 
-```bash
+```text
 gi [OPTIONS] COMMAND [ARGS]...
 ```
 
-### Global Options
+Global options from `gi --help`:
 
-| Option | Description |
-|--------|-------------|
-| `--help` | Show help message and exit |
-| `--version` | Show version and exit |
-| `--install-completion` | Install shell completion |
-| `--show-completion` | Show completion script |
+| Option | Meaning |
+| --- | --- |
+| `--help` | Show help and exit |
+| `--install-completion` | Install completion for the current shell |
+| `--show-completion` | Show the completion script |
 
-## 🎯 Main Command
+Subcommands: `main`, `list`, `search`, `show`, `doctor`.
 
-### `gi main`
+## `gi main`
 
-Combine `.gitignore` templates into a single file.
+Combine templates into one file.
 
-```bash
-gi main TEMPLATES... [OPTIONS]
+```text
+gi main [OPTIONS] [TEMPLATES]
 ```
 
-#### Arguments
-
-- `TEMPLATES`: Space or comma-separated template names
-
-#### Options
-
-| Option | Short | Description | Default |
-|--------|-------|-------------|---------|
-| `--output` | `-o` | Output file path | `.gitignore` |
-| `--append` | `-a` | Append to existing file | `False` |
-| `--force` | `-f` | Overwrite without prompting | `False` |
-| `--no-cache` | | Ignore cache for this run | `False` |
-| `--update-index` | | Refresh template list | `False` |
-| `--from` | | Override source repository URL | `github/gitignore` |
-
-#### Examples
+`TEMPLATES` is one string. Use commas or quotes:
 
 ```bash
-# Basic usage
-gi main python rust
-
-# Custom output location
-gi main python rust -o my-project/.gitignore
-
-# Append to existing file
-gi main python -a existing/.gitignore
-
-# Force overwrite
-gi main python node --force
-
-# Use aliases
-gi main cpp csharp vscode
-
-# Comma-separated templates
-gi main python,rust,node
+gi main python,rust -o /tmp/gi-python-rust.gitignore --force
+gi main "python rust" -o /tmp/gi-python-rust.gitignore --force
 ```
 
-## 📋 List Command
+If `TEMPLATES` is omitted, `gi main` auto-detects. On the macOS machine used for this review it selected `macOS`, `Node`, and `Python`. Pass `--no-auto-detect` to require an explicit list.
 
-### `gi list`
+| Option | Meaning | Default |
+| --- | --- | --- |
+| `-o`, `--output PATH` | Output file | `.gitignore` in the current directory |
+| `-a`, `--append` | Keep existing file contents and add new sections | off |
+| `-f`, `--force` | Overwrite without prompting | off |
+| `--no-cache` | Fetch templates again instead of reading the cache first | off |
+| `--update-index` | Refresh the template index before combining | off |
+| `--from TEXT` | Override the raw template base URL | github/gitignore HEAD |
+| `--no-auto-detect` | Do not guess templates when none are named | off |
 
-List all available `.gitignore` templates.
+Without `--force`, an existing output file prompts `Overwrite? [y/N]`.
+
+`--from` changes the raw download base. The index still comes from the GitHub API for `github/gitignore`. A local HTTP server that served `Python.gitignore` and `Rust.gitignore` from `tests/fixtures/` worked with:
 
 ```bash
-gi list [OPTIONS]
+gi main python,rust -o /tmp/from-fixtures.gitignore --force --from http://127.0.0.1:8766 --no-cache
 ```
 
-#### Options
+That fixture run wrote `*.py[cod]`, matching the pinned Python fixture rather than the live `*.py[codz]` line.
 
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--category` | Filter by category | All |
-| `--limit` | Limit number of results | All |
-| `--format` | Output format (table, json) | `table` |
-
-#### Examples
+## `gi list`
 
 ```bash
-# List all templates
 gi list
-
-# Filter by category
-gi list --category "Language/Framework"
-
-# Limit results
-gi list --limit 10
-
-# JSON output
-gi list --format json
 ```
 
-## 🔍 Search Command
+Prints a table of template names and a total. It has no filter flags. After a successful index fetch, the table listed short names: `JetBrains`, `VisualStudioCode`, and `macOS` rather than `Global/...` paths. Every row used the category label `Language/Framework`.
 
-### `gi search`
-
-Search for `.gitignore` templates by name.
+## `gi search`
 
 ```bash
-gi search QUERY [OPTIONS]
+gi search QUERY
 ```
 
-#### Arguments
+Case-insensitive substring match on the names from `gi list`. `gi search python` returned `Python`. `gi search studio` returned four names, including `VisualStudioCode`.
 
-- `QUERY`: Search term (case-insensitive)
-
-#### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--category` | Filter by category | All |
-| `--limit` | Limit number of results | All |
-| `--format` | Output format (table, json) | `table` |
-
-#### Examples
+## `gi show`
 
 ```bash
-# Search for Python-related templates
-gi search python
-
-# Search for IDE templates
-gi search studio
-
-# Search with category filter
-gi search python --category "Language/Framework"
-
-# JSON output
-gi search python --format json
+gi show TEMPLATE
 ```
 
-## 👀 Show Command
+Prints one template. Official names from the index work, including `Python`, `JetBrains`, and `Global/JetBrains`. Aliases are not resolved here: `gi show vscode` and `gi show jetbrains` failed, while `gi main vscode` succeeded.
 
-### `gi show`
-
-Display the raw content of a `.gitignore` template.
+## `gi doctor`
 
 ```bash
-gi show TEMPLATE [OPTIONS]
-```
-
-#### Arguments
-
-- `TEMPLATE`: Template name to display
-
-#### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--lines` | Number of lines to show | All |
-| `--format` | Output format (text, json) | `text` |
-
-#### Examples
-
-```bash
-# Show Python template
-gi show Python
-
-# Show first 20 lines
-gi show Python --lines 20
-
-# Show VS Code template
-gi show Global/VisualStudioCode
-
-# JSON format
-gi show Python --format json
-```
-
-## 🩺 Doctor Command
-
-### `gi doctor`
-
-Show diagnostic information about `gi`'s cache and configuration.
-
-```bash
-gi doctor [OPTIONS]
-```
-
-#### Options
-
-| Option | Description | Default |
-|--------|-------------|---------|
-| `--verbose` | Show detailed information | `False` |
-| `--format` | Output format (table, json) | `table` |
-
-#### Examples
-
-```bash
-# Basic diagnostics
 gi doctor
-
-# Detailed information
-gi doctor --verbose
-
-# JSON output
-gi doctor --format json
 ```
 
-## 🎨 Template Aliases
+Prints cache directory, index metadata, cached files, and a live fetch of the Python template.
 
-`gi` includes convenient aliases for common templates:
+## Deduplication and comments
 
-### Language Aliases
+When two templates contain the same rule, the combined file keeps the first occurrence. A comment block immediately above a rule is kept or dropped with that rule. Section markers look like `###> Python.gitignore` and `###< Python.gitignore`.
 
-| Alias | Maps to | Description |
-|-------|---------|-------------|
-| `cpp` | `C++` | C++ development |
-| `csharp` | `VisualStudio` | C# development |
-| `python` | `Python` | Python development |
-| `node` | `Node` | Node.js development |
-| `java` | `Java` | Java development |
-| `rust` | `Rust` | Rust development |
-| `go` | `Go` | Go development |
-| `php` | `PHP` | PHP development |
-| `ruby` | `Ruby` | Ruby development |
-| `swift` | `Swift` | Swift development |
-| `kotlin` | `Kotlin` | Kotlin development |
-
-### Framework Aliases
-
-| Alias | Maps to | Description |
-|-------|---------|-------------|
-| `django` | `Django` | Django framework |
-| `flask` | `Flask` | Flask framework |
-| `react` | `React` | React framework |
-| `vue` | `Vue` | Vue.js framework |
-| `angular` | `Angular` | Angular framework |
-| `express` | `Express` | Express.js framework |
-| `spring` | `Spring` | Spring framework |
-| `laravel` | `Laravel` | Laravel framework |
-
-### Tool Aliases
-
-| Alias | Maps to | Description |
-|-------|---------|-------------|
-| `vscode` | `Global/VisualStudioCode` | VS Code settings |
-| `jetbrains` | `Global/JetBrains` | JetBrains IDEs |
-| `vim` | `Global/Vim` | Vim editor |
-| `emacs` | `Global/Emacs` | Emacs editor |
-| `docker` | `Docker` | Docker containers |
-| `kubernetes` | `Kubernetes` | Kubernetes |
-
-### Platform Aliases
-
-| Alias | Maps to | Description |
-|-------|---------|-------------|
-| `macos` | `Global/macOS` | macOS system files |
-| `windows` | `Global/Windows` | Windows system files |
-| `linux` | `Global/Linux` | Linux system files |
-| `android` | `Android` | Android development |
-| `ios` | `iOS` | iOS development |
-
-## 🔧 Configuration
-
-### Cache Directory
-
-`gi` caches templates locally for offline use:
-
-- **Linux/macOS**: `~/.cache/gi`
-- **Windows**: `%LOCALAPPDATA%\gi\cache`
-
-### Environment Variables
-
-| Variable | Description | Default |
-|----------|-------------|---------|
-| `GI_CACHE_DIR` | Custom cache directory | Platform default |
-| `GI_SOURCE_URL` | Custom source repository | `github/gitignore` |
-| `GI_NO_CACHE` | Disable caching | `False` |
-
-### Configuration File
-
-Create a `gi.yml` file in your home directory:
-
-```yaml
-cache:
-  directory: ~/.cache/gi
-  ttl: 86400  # 24 hours
-
-source:
-  url: github/gitignore
-  branch: main
-
-output:
-  format: gitignore
-  header: true
-  comments: true
-```
-
-## 🚨 Error Handling
-
-### Common Errors
-
-| Error | Cause | Solution |
-|-------|-------|----------|
-| `Template not found` | Invalid template name | Use `gi list` to see available templates |
-| `Network error` | No internet connection | Use cached templates or check connection |
-| `Permission denied` | No write access | Check directory permissions |
-| `Cache error` | Corrupted cache | Run `gi doctor` to check cache status |
-
-### Troubleshooting
-
-```bash
-# Check system status
-gi doctor
-
-# Clear cache
-rm -rf ~/.cache/gi  # Linux/macOS
-rmdir /s %LOCALAPPDATA%\gi\cache  # Windows
-
-# Update templates
-gi main python --update-index
-```
-
-## 💡 Tips and Tricks
-
-### 1. Use Aliases
-```bash
-# Instead of full names
-gi main "Global/VisualStudioCode" "Global/JetBrains"
-
-# Use aliases
-gi main vscode jetbrains
-```
-
-### 2. Preview Before Using
-```bash
-# Check template content
-gi show Python
-gi show Global/JetBrains
-```
-
-### 3. Combine Related Templates
-```bash
-# Web development stack
-gi main node react typescript vscode
-
-# Data science stack
-gi main python jupyter pandas
-```
-
-### 4. Use Output Options
-```bash
-# Save to specific location
-gi main python -o my-project/.gitignore
-
-# Append to existing file
-gi main python -a existing/.gitignore
-```
-
-### 5. Batch Operations
-```bash
-# Create multiple .gitignore files
-for project in frontend backend; do
-  gi main python node -o $project/.gitignore
-done
-```
-
----
-
-**Next:** [Templates Guide](templates.md) to learn about available templates!
+See [Templates](templates.md) for order and aliases, and [Configuration](configuration.md) for cache locations.

@@ -1,156 +1,54 @@
 # CLI Interface
 
-The `gi` command-line interface provides a simple and intuitive way to combine `.gitignore` templates from the official GitHub repository.
-
-## Command Structure
+The installed command is `gi`. Help text is the source of truth:
 
 ```bash
-gi [OPTIONS] [TEMPLATES]...
+gi --help
+gi main --help
+gi list --help
+gi search --help
+gi show --help
+gi doctor --help
 ```
 
-## Main Command
+## Invocation
 
-### `gi <templates>`
+Combining templates uses the `main` subcommand and a single templates string:
 
-Combine multiple `.gitignore` templates into a single file.
-
-**Arguments:**
-- `templates` - One or more template names to combine
-
-**Options:**
-- `-o, --output PATH` - Output file path (default: `.gitignore`)
-- `-f, --force` - Overwrite existing files without confirmation
-- `--help` - Show help message and exit
-
-**Examples:**
 ```bash
-# Combine Python and Node.js templates
-gi python node
-
-# Save to custom file
-gi python rust scala -o my-project.gitignore
-
-# Overwrite existing file
-gi python -o .gitignore --force
+gi main python,rust -o /tmp/gi-python-rust.gitignore --force
 ```
 
-## Subcommands
+`gi python` is not a command. `gi main python rust` fails with `Got unexpected extra argument (rust)`.
 
-### `gi list`
+## Options on `gi main`
 
-List all available `.gitignore` templates.
+From `gi main --help`:
 
-**Options:**
-- `--help` - Show help message and exit
+- `-o` / `--output`
+- `-a` / `--append`
+- `-f` / `--force`
+- `--no-cache`
+- `--update-index`
+- `--from`
+- `--no-auto-detect`
 
-**Example:**
-```bash
-gi list
-```
+`gi list`, `gi search`, `gi show`, and `gi doctor` accept only `--help` besides their required arguments.
 
-### `gi search <query>`
+## Exit behavior observed in review
 
-Search for templates by name or description.
+| Action | Result |
+| --- | --- |
+| Successful combine | Exit 0, prints `Created` and the template list |
+| Unknown subcommand such as `gi python` | Exit 2 |
+| Missing template while combining | Exit 1 if no template succeeded |
+| Overwrite declined | Exit 1, original file kept |
+| `gi --version` | Exit 2, `No such option: --version` |
 
-**Arguments:**
-- `query` - Search term to match against template names
+The CLI does not document a stable table of exit codes beyond Typer's usage errors. Scripts should check the process status and the output file.
 
-**Options:**
-- `--help` - Show help message and exit
+## Related pages
 
-**Examples:**
-```bash
-# Search for Python-related templates
-gi search python
-
-# Search for IDE templates
-gi search jetbrains
-```
-
-### `gi show <template>`
-
-Display the contents of a specific template.
-
-**Arguments:**
-- `template` - Name of the template to display
-
-**Options:**
-- `--help` - Show help message and exit
-
-**Examples:**
-```bash
-# Show Python template
-gi show python
-
-# Show Global template
-gi show Global/JetBrains
-```
-
-### `gi doctor`
-
-Check system health and diagnose common issues.
-
-**Options:**
-- `--help` - Show help message and exit
-
-**Example:**
-```bash
-gi doctor
-```
-
-## Template Names
-
-Template names are case-insensitive and support several formats:
-
-- **Simple names**: `python`, `node`, `rust`
-- **With .gitignore suffix**: `Python.gitignore`, `Node.gitignore`
-- **Global templates**: `Global/JetBrains`, `Global/VisualStudioCode`
-- **Aliases**: `csharp` → `VisualStudio`, `js` → `Node`
-
-## Exit Codes
-
-- `0` - Success
-- `1` - General error (invalid arguments, network issues, etc.)
-- `2` - Template not found
-- `3` - File system error (permission denied, disk full, etc.)
-
-## Environment Variables
-
-- `GI_CACHE_DIR` - Override default cache directory location
-- `GI_TIMEOUT` - Network request timeout in seconds (default: 30)
-
-## Examples
-
-### Basic Usage
-```bash
-# Create a .gitignore for a Python project
-gi python
-
-# Create a .gitignore for a full-stack project
-gi python node react
-
-# List available templates
-gi list | grep -i python
-```
-
-### Advanced Usage
-```bash
-# Search and combine templates
-gi search python | head -5
-gi python django pytest
-
-# Show template before using
-gi show python
-gi python -o .gitignore
-
-# Check system status
-gi doctor
-```
-
-### CI/CD Integration
-```bash
-# In a CI script
-gi python node -o .gitignore --force
-git add .gitignore
-git commit -m "Update .gitignore"
-```
+- [Commands](../user-guide/commands.md)
+- [Python API](python-api.md)
+- [Configuration Options](configuration-options.md)

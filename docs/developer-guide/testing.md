@@ -146,7 +146,7 @@ Use `responses` for mocking HTTP requests:
 # tests/test_fetch.py
 import responses
 import pytest
-from gi.fetch import TemplateFetcher
+from gi.fetch import GitIgnoreFetcher
 
 @responses.activate
 def test_get_template_success():
@@ -160,7 +160,7 @@ def test_get_template_success():
     )
     
     # Test the function
-    fetcher = TemplateFetcher()
+    fetcher = GitIgnoreFetcher()
     result = fetcher.get_template("Python")
     
     assert result == "# Python template\n__pycache__/\n*.pyc"
@@ -260,15 +260,16 @@ Test module interactions:
 ```python
 def test_fetch_and_combine():
     """Test fetching and combining templates."""
-    fetcher = TemplateFetcher()
-    combiner = TemplateCombiner()
-    
+    from gi.combine import combine_templates
+
+    fetcher = GitIgnoreFetcher()
+
     # Fetch templates
     python_template = fetcher.get_template("Python")
     node_template = fetcher.get_template("Node")
-    
+
     # Combine templates
-    combined = combiner.combine_templates({
+    combined = combine_templates({
         "Python": python_template,
         "Node": node_template
     })
@@ -295,7 +296,7 @@ def test_cli_workflow():
     assert result.exit_code == 0
     
     # Test main command
-    result = runner.invoke(app, ["python", "node", "-o", "test.gitignore"])
+    result = runner.invoke(app, ["main", "python,node", "-o", "test.gitignore", "--force"])
     assert result.exit_code == 0
     assert Path("test.gitignore").exists()
     
@@ -467,8 +468,8 @@ def test_network_error():
             status=500
         )
         
-        fetcher = TemplateFetcher()
-        with pytest.raises(NetworkError):
+        fetcher = GitIgnoreFetcher()
+        with pytest.raises(RuntimeError):
             fetcher.get_index()
 ```
 
@@ -481,7 +482,7 @@ import time
 
 def test_template_fetching_performance():
     """Test that template fetching is reasonably fast."""
-    fetcher = TemplateFetcher()
+    fetcher = GitIgnoreFetcher()
     
     start_time = time.time()
     result = fetcher.get_template("Python")
@@ -554,8 +555,8 @@ pytest --cov=gi
 Document test strategies:
 
 ```python
-class TestTemplateFetcher:
-    """Test suite for TemplateFetcher class."""
+class TestGitIgnoreFetcher:
+    """Test suite for GitIgnoreFetcher class."""
     
     def test_get_template_success(self):
         """Test successful template fetching.

@@ -87,8 +87,8 @@ Acknowledgments and credits for the `gi` project.
   - Automatic deployment from main branch
 
 - **[PyPI](https://pypi.org/)** - Python Package Index
-  - Used for package distribution
-  - Easy installation via pip
+  - Declared distribution name: `python-gitignore`
+  - Do not install the unrelated PyPI project named `gi`
 
 #### Build Tools
 - **[PyInstaller](https://github.com/pyinstaller/pyinstaller)** - Python application bundler
@@ -183,7 +183,7 @@ Contributors will be:
 
 - **GitHub**: [sempervent/gi](https://github.com/sempervent/gi)
 - **Issues**: [GitHub Issues](https://github.com/sempervent/gi/issues)
-- **Discussions**: [GitHub Discussions](https://github.com/sempervent/gi/discussions)
+- **Questions**: [GitHub Issues](https://github.com/sempervent/gi/issues)
 
 ## 🙏 Thank You
 
